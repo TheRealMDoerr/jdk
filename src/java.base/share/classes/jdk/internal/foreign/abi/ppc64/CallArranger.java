@@ -1,6 +1,6 @@
 /*
  * Copyright (c) 2022, 2026, Oracle and/or its affiliates. All rights reserved.
- * Copyright (c) 2023 SAP SE. All rights reserved.
+ * Copyright (c) 2026 SAP SE. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -258,10 +258,10 @@ public abstract class CallArranger {
             return result;
         }
 
-        HfaRegs hfaAlloc(List<MemoryLayout> scalarLayouts) {
+        HfaRegs hfaAlloc(TypeClass.HFAScalarLayout scalarLayout) {
             // Determine count and type.
-            int count = scalarLayouts.size();
-            Class<?> elementCarrier = ((ValueLayout) (scalarLayouts.get(0))).carrier();
+            int count = Math.toIntExact(scalarLayout.count());
+            Class<?> elementCarrier = scalarLayout.layout().carrier();
             int elementSize = (elementCarrier == float.class) ? 4 : 8;
 
             // Allocate registers.
@@ -391,9 +391,9 @@ public abstract class CallArranger {
                 }
                 case STRUCT_HFA -> {
                     assert carrier == MemorySegment.class;
-                    List<MemoryLayout> scalarLayouts = TypeClass.scalarLayouts((GroupLayout) layout);
-                    HfaRegs regs = storageCalculator.hfaAlloc(scalarLayouts);
-                    final long baseSize = scalarLayouts.get(0).byteSize();
+                    TypeClass.HFAScalarLayout scalarLayout = TypeClass.hfaScalarLayout((GroupLayout) layout, 8).orElseThrow();
+                    HfaRegs regs = storageCalculator.hfaAlloc(scalarLayout);
+                    final long baseSize = scalarLayout.layout().byteSize();
                     long offset = 0;
                     for (int index = 0; index < regs.first().length; index++) {
                         VMStorage storage = regs.first()[index];
@@ -428,8 +428,8 @@ public abstract class CallArranger {
                                 .segmentOffsetAllowHeap()
                                 .vmStore(null, long.class);
                     } else {
-                        bindings.unboxAddress();
-                        bindings.vmStore(storage, long.class);
+                        bindings.unboxAddress()
+                                .vmStore(storage, long.class);
                     }
                 }
                 case INTEGER -> {
@@ -497,9 +497,9 @@ public abstract class CallArranger {
                 case STRUCT_HFA -> {
                     assert carrier == MemorySegment.class;
                     bindings.allocate(layout);
-                    List<MemoryLayout> scalarLayouts = TypeClass.scalarLayouts((GroupLayout) layout);
-                    HfaRegs regs = storageCalculator.hfaAlloc(scalarLayouts);
-                    final long baseSize = scalarLayouts.get(0).byteSize();
+                    TypeClass.HFAScalarLayout scalarLayout = TypeClass.hfaScalarLayout((GroupLayout) layout, 8).orElseThrow();
+                    HfaRegs regs = storageCalculator.hfaAlloc(scalarLayout);
+                    final long baseSize = scalarLayout.layout().byteSize();
                     long offset = 0;
                     for (int index = 0; index < regs.first().length; index++) {
                         // Use second if available since first one only contains one 32 bit value.
